@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f3f6f4;
+  --bg-hover: #ebf1ed;
+  --text-primary: #18251e;
+  --text-secondary: #415249;
+  --text-muted: #5a6c63;
+  --accent: #1a5f3f;
+  --accent-hover: #0d3d26;
+  --accent-soft: #e6f2ec;
+  --accent-ink: #ffffff;
+  --border-subtle: #e2e8e4;
+  --border-strong: #c8d4cd;
+  --focus-ring: #1a5f3f;
+  --shadow-soft: 0 1px 3px rgba(15, 36, 25, 0.05), 0 8px 24px rgba(15, 36, 25, 0.04);
+}
+
+html[data-theme="dark"] {
+  --bg-canvas: #0c1410;
+  --bg-surface: #121d17;
+  --bg-elevated: #18261f;
+  --bg-hover: #203229;
+  --text-primary: #edf3ef;
+  --text-secondary: #bdd0c6;
+  --text-muted: #93aba0;
+  --accent: #3ea876;
+  --accent-hover: #53bf8c;
+  --accent-soft: #173426;
+  --accent-ink: #071910;
+  --border-subtle: #21342b;
+  --border-strong: #314b3e;
+  --focus-ring: #53bf8c;
+  --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="system"] {
+    --bg-canvas: #0c1410;
+    --bg-surface: #121d17;
+    --bg-elevated: #18261f;
+    --bg-hover: #203229;
+    --text-primary: #edf3ef;
+    --text-secondary: #bdd0c6;
+    --text-muted: #93aba0;
+    --accent: #3ea876;
+    --accent-hover: #53bf8c;
+    --accent-soft: #173426;
+    --accent-ink: #071910;
+    --border-subtle: #21342b;
+    --border-strong: #314b3e;
+    --focus-ring: #53bf8c;
+    --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.32);
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="system"] {
+      color-scheme: dark;
+    }
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.font-arabic {
+  font-family: var(--font-arabic), "Amiri", "Traditional Arabic", serif;
+}
+
+.font-ethiopic {
+  font-family: var(--font-ethiopic), var(--font-sans), sans-serif;
+}
+
+.verse-fade {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .verse-fade {
+    transition: none;
+  }
+}
+
+/* Subtle custom scrollbar for sidebar surah list */
+.calm-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.calm-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.calm-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.calm-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 9999px;
+}
