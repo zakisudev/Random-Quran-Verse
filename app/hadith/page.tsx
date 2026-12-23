@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { getDailySelection, getHadithCollections } from '@/lib/content';
 import { getSiteUrl } from '@/lib/feature-flags';
-import { HadithCard } from '@/components/HadithCard';
+import { HadithExplorerClient } from '@/components/HadithExplorerClient';
 import { HadithSearchClient } from '@/components/HadithSearchClient';
 import { AttributionLine } from '@/components/AttributionLine';
 
@@ -60,24 +60,12 @@ export default async function HadithHomePage() {
         </p>
       </header>
 
-      {/* Deterministic Hadith of the Day */}
-      <section aria-labelledby="daily-hadith-heading" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2
-            id="daily-hadith-heading"
-            className="text-lg font-semibold text-[var(--text-primary)]"
-          >
-            Hadith of the Day · {todayIso}
-          </h2>
-          <Link
-            href="/daily"
-            className="text-xs font-medium text-[var(--accent)] hover:underline"
-          >
-            View Verse + Hadith Daily Card →
-          </Link>
-        </div>
-        <HadithCard hadith={daily.hadith} />
-      </section>
+      {/* Hadith of the Day + Random Hadith Explorer */}
+      <HadithExplorerClient
+        initialHadith={daily.hadith}
+        dailyDateIso={todayIso}
+        collections={collections}
+      />
 
       {/* Search */}
       <HadithSearchClient collections={collections} />

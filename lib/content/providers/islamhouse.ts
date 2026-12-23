@@ -78,6 +78,10 @@ export class IslamHouseContentProvider implements ContentProvider {
     throw new Error(NOT_CONFIGURED_MSG);
   }
 
+  async getRandomHadith(): Promise<Hadith> {
+    throw new Error(NOT_CONFIGURED_MSG);
+  }
+
   async searchHadiths(): Promise<Hadith[]> {
     throw new Error(NOT_CONFIGURED_MSG);
   }

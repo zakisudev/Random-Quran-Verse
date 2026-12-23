@@ -183,6 +183,10 @@ export interface ContentProvider {
     total: number;
   } | null>;
   getHadithById(collectionId: string, hadithNumber: string): Promise<Hadith | null>;
+  getRandomHadith(options?: {
+    collectionId?: string;
+    excludeIds?: string[];
+  }): Promise<Hadith>;
   searchHadiths(query: string, collectionId?: string): Promise<Hadith[]>;
   getRelatedHadithForVerse(surahNumber: number, ayahNumber: number): Promise<Hadith | null>;
   getLibraryItems(filters?: {

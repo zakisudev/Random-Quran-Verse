@@ -777,35 +777,120 @@ export class CurrentContentProvider implements ContentProvider {
     );
   }
 
+  async getRandomHadith(options?: {
+    collectionId?: string;
+    excludeIds?: string[];
+  }): Promise<Hadith> {
+    const excludeSet = new Set(options?.excludeIds ?? []);
+    const pool = options?.collectionId
+      ? CURRENT_HADITH_CATALOG.filter((c) => c.id === options.collectionId)
+      : CURRENT_HADITH_CATALOG;
+    const collections = pool.length > 0 ? pool : CURRENT_HADITH_CATALOG;
+
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const col = collections[Math.floor(Math.random() * collections.length)];
+      if (!col.categories.length) continue;
+      const cat = col.categories[Math.floor(Math.random() * col.categories.length)];
+      try {
+        const data = await this.getHadithCategory(col.id, cat.id);
+        const list = data?.hadiths ?? [];
+        if (list.length === 0) continue;
+
+        const unseen = list.filter((h) => !excludeSet.has(h.id));
+        const candidates = unseen.length > 0 ? unseen : list;
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      } catch {
+        // Retry with another book/collection on transient upstream failure
+      }
+    }
+
+    throw new ContentProviderError('Unable to load a random hadith right now.');
+  }
+
   async searchHadiths(query: string, collectionId?: string): Promise<Hadith[]> {
     const q = query.trim().toLowerCase();
     if (!q) return [];
 
     const targets = collectionId
       ? CURRENT_HADITH_CATALOG.filter((c) => c.id === collectionId)
-      : CURRENT_HADITH_CATALOG.slice(0, 3); // Bukhari, Muslim, Abu Dawud for fast responsive search
+      : CURRENT_HADITH_CATALOG;
 
     const results: Hadith[] = [];
-    for (const col of targets) {
-      try {
-        // Large JSON (>2MB): disable Next Data Cache and rely on module memoryCache TTL instead
-        const engData = await cachedFetch<RawHadithSectionResponse>(
-          `hadith-full:eng-${col.id}`,
-          [
-            `${HADITH_RAW_BASE}/editions/eng-${col.id}.min.json`,
-            `${HADITH_CDN_BASE}/editions/eng-${col.id}.min.json`,
-          ],
-          { useNextCache: false, timeoutMs: 25000 }
-        );
-
-        for (const h of engData.hadiths ?? []) {
-          if (h.text && h.text.toLowerCase().includes(q)) {
-            results.push(normalizeHadithPair(col.id, col.name, h, undefined));
-            if (results.length >= 40) return results;
-          }
+    const seen = new Set<string>();
+    const addMatches = (list: Hadith[]) => {
+      for (const h of list) {
+        if (seen.has(h.id)) continue;
+        const text = (h.translations.english?.text ?? '').toLowerCase();
+        if (text.includes(q)) {
+          seen.add(h.id);
+          results.push(h);
+          if (results.length >= 40) return true;
         }
-      } catch {
-        // Continue searching remaining collections if one times out
+      }
+      return false;
+    };
+
+    // 1. Search matching category/book titles + core foundational sections (small, cached 24h)
+    const sectionPairs: { colId: string; catId: string }[] = [];
+    for (const col of targets) {
+      for (const cat of col.categories) {
+        if (cat.title.toLowerCase().includes(q)) {
+          sectionPairs.push({ colId: col.id, catId: cat.id });
+        }
+      }
+    }
+
+    const coreFallbacks: { colId: string; catId: string }[] = [
+      { colId: 'bukhari', catId: '1' },
+      { colId: 'bukhari', catId: '2' },
+      { colId: 'bukhari', catId: '78' },
+      { colId: 'bukhari', catId: '81' },
+      { colId: 'muslim', catId: '1' },
+      { colId: 'abudawud', catId: '43' },
+      { colId: 'tirmidhi', catId: '27' },
+    ].filter((pair) => !collectionId || pair.colId === collectionId);
+
+    const uniqueSections = new Map<string, { colId: string; catId: string }>();
+    for (const p of [...sectionPairs.slice(0, 6), ...coreFallbacks]) {
+      uniqueSections.set(`${p.colId}:${p.catId}`, p);
+    }
+
+    const sectionResponses = await Promise.allSettled(
+      Array.from(uniqueSections.values())
+        .slice(0, 8)
+        .map((p) => this.getHadithCategory(p.colId, p.catId))
+    );
+
+    for (const res of sectionResponses) {
+      if (res.status === 'fulfilled' && res.value) {
+        if (addMatches(res.value.hadiths)) return results;
+      }
+    }
+
+    // 2. If fewer than 10 matches or a single collection was chosen, run a quick full-edition search with short timeout
+    if (results.length < 10) {
+      const fullTargets = collectionId ? targets : targets.slice(0, 2);
+      const fullResponses = await Promise.allSettled(
+        fullTargets.map((col) =>
+          cachedFetch<RawHadithSectionResponse>(
+            `hadith-full:eng-${col.id}`,
+            [
+              `${HADITH_CDN_BASE}/editions/eng-${col.id}.min.json`,
+              `${HADITH_RAW_BASE}/editions/eng-${col.id}.min.json`,
+            ],
+            { useNextCache: false, timeoutMs: 7000 }
+          ).then((data) => ({ col, data }))
+        )
+      );
+
+      for (const res of fullResponses) {
+        if (res.status === 'fulfilled') {
+          const { col, data } = res.value;
+          const mapped = (data.hadiths ?? []).map((h) =>
+            normalizeHadithPair(col.id, col.name, h, undefined)
+          );
+          if (addMatches(mapped)) return results;
+        }
       }
     }
 

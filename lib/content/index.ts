@@ -57,6 +57,13 @@ export async function getHadithById(collectionId: string, hadithNumber: string) 
   return getContentProvider().getHadithById(collectionId, hadithNumber);
 }
 
+export async function getRandomHadith(options?: {
+  collectionId?: string;
+  excludeIds?: string[];
+}) {
+  return getContentProvider().getRandomHadith(options);
+}
+
 export async function searchHadiths(query: string, collectionId?: string) {
   return getContentProvider().searchHadiths(query, collectionId);
 }

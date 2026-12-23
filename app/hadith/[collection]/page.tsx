@@ -3,9 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
-import { getHadithCollections } from '@/lib/content';
+import { getHadithCategory, getHadithCollections } from '@/lib/content';
 import { getSiteUrl } from '@/lib/feature-flags';
 import { AttributionLine } from '@/components/AttributionLine';
+import { HadithExplorerClient } from '@/components/HadithExplorerClient';
 
 export const revalidate = 86400;
 
@@ -38,6 +39,11 @@ export default async function HadithCollectionPage({ params }: PageProps) {
   const cols = await getHadithCollections();
   const col = cols.find((c) => c.id === collection);
   if (!col) notFound();
+
+  const firstBook = col.categories[0]
+    ? await getHadithCategory(col.id, col.categories[0].id).catch(() => null)
+    : null;
+  const featuredHadith = firstBook?.hadiths[0] ?? null;
 
   const siteUrl = getSiteUrl();
   const breadcrumbJsonLd = {
@@ -95,6 +101,13 @@ export default async function HadithCollectionPage({ params }: PageProps) {
 
         <AttributionLine translationAttribution={col.attribution} compact />
       </header>
+
+      {featuredHadith && (
+        <HadithExplorerClient
+          initialHadith={featuredHadith}
+          lockedCollectionId={col.id}
+        />
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {col.categories.map((cat) => (
